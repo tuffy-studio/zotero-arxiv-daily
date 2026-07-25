@@ -24,7 +24,7 @@
 ├── main.py                 # 命令行入口
 ├── arxiv_daily.py          # 核心逻辑：抓取、评分、排序、渲染
 ├── description.txt         # 你的研究兴趣描述
-├── main_silicon_flow.sh    # 示例运行脚本
+├── fetch.sh                # 示例运行脚本
 ├── pyproject.toml          # uv 项目配置和依赖
 ├── uv.lock                 # uv 锁定文件
 ├── requirements.txt        # pip 兼容依赖列表
@@ -98,7 +98,7 @@ uv run python main.py \
 ### 方式二：运行示例脚本
 
 ```bash
-bash main_silicon_flow.sh
+bash fetch.sh
 ```
 
 ### 运行结果
