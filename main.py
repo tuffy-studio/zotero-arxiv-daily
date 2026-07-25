@@ -1,24 +1,27 @@
-from util.construct_email import send_email
 from arxiv_daily import ArxivDaily
 import argparse
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Arxiv Daily")
-    parser.add_argument("--categories", nargs="+", help="categories", required=True)
-    parser.add_argument("--max_paper_num", type=int, help="max_paper_num", default=60)
+    parser = argparse.ArgumentParser(description="Arxiv Daily - SiliconFlow Local Edition")
+    parser.add_argument("--categories", nargs="+", help="arXiv categories", required=True)
+    parser.add_argument("--max_paper_num", type=int, help="Number of top papers to keep", default=60)
     parser.add_argument(
-        "--max_entries", type=int, help="max_entries to get from arxiv", default=100
+        "--max_entries", type=int, help="Number of papers to fetch per category", default=100
     )
-    parser.add_argument("--provider", type=str, help="provider", required=True)
-    parser.add_argument("--model", type=str, help="model", required=None)
     parser.add_argument(
-        "--save", action="store_true", help="Save the email content to a file."
+        "--model",
+        type=str,
+        help="SiliconFlow model name (defaults to SILICONFLOW_MODEL env var)",
+        default=os.getenv("SILICONFLOW_MODEL", "deepseek-ai/DeepSeek-V3"),
+    )
+    parser.add_argument(
+        "--save", action="store_true", help="Save the report to a local file."
     )
     parser.add_argument("--save_dir", type=str, default="./arxiv_history")
-
-    parser.add_argument("--base_url", type=str, help="base_url", default=None)
-    parser.add_argument("--api_key", type=str, help="api_key", default=None)
 
     parser.add_argument(
         "--description",
@@ -27,56 +30,32 @@ if __name__ == "__main__":
         default="description.txt",
     )
 
-    parser.add_argument("--smtp_server", type=str, help="SMTP server")
-    parser.add_argument("--smtp_port", type=int, help="SMTP port")
-    parser.add_argument("--sender", type=str, help="Sender email address")
-    parser.add_argument("--receiver", type=str, help="Receiver email address")
-    parser.add_argument("--sender_password", type=str, help="Sender email password")
     parser.add_argument("--temperature", type=float, help="Temperature", default=0.7)
-
     parser.add_argument("--num_workers", type=int, help="Number of workers", default=4)
     parser.add_argument(
-        "--title", type=str, help="Title of the email", default="Daily arXiv"
+        "--title", type=str, help="Title of the report", default="Daily arXiv"
     )
 
     args = parser.parse_args()
 
-    if not (args.provider == "Ollama" or args.provider == "ollama"):
-        assert args.base_url is not None, (
-            "base_url is required for SiliconFlow and OpenAI"
-        )
-        assert args.api_key is not None, (
-            "api_key is required for SiliconFlow and OpenAI"
-        )
+    base_url = os.getenv("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1")
+    api_key = os.getenv("SILICONFLOW_API_KEY")
+    assert api_key is not None, (
+        "SILICONFLOW_API_KEY is required. Set it in .env or environment variable."
+    )
 
     with open(args.description, "r") as f:
         args.description = f.read()
 
     # Test LLM availability
-    if args.provider == "Ollama" or args.provider == "ollama":
-        from llm.Ollama import Ollama
+    from llm.GPT import GPT
 
-        try:
-            model = Ollama(args.model)
-            model.inference("Hello, who are you?")
-        except Exception as e:
-            print(e)
-            assert False, "Model not initialized successfully."
-    elif (
-        args.provider == "OpenAI"
-        or args.provider == "openai"
-        or args.provider == "SiliconFlow"
-    ):
-        from llm.GPT import GPT
-
-        try:
-            model = GPT(args.model, args.base_url, args.api_key)
-            model.inference("Hello, who are you?")
-        except Exception as e:
-            print(e)
-            assert False, "Model not initialized successfully."
-    else:
-        assert False, "Model not supported."
+    try:
+        model = GPT(args.model, base_url, api_key)
+        model.inference("Hello, who are you?")
+    except Exception as e:
+        print(e)
+        assert False, "Model not initialized successfully."
 
     if args.save:
         os.makedirs(args.save_dir, exist_ok=True)
@@ -87,21 +66,18 @@ if __name__ == "__main__":
         args.categories,
         args.max_entries,
         args.max_paper_num,
-        args.provider,
         args.model,
-        args.base_url,
-        args.api_key,
+        base_url,
+        api_key,
         args.description,
         args.num_workers,
         args.temperature,
         args.save_dir,
     )
 
-    arxiv_daily.send_email(
-        args.sender,
-        args.receiver,
-        args.sender_password,
-        args.smtp_server,
-        args.smtp_port,
-        args.title,
-    )
+    recommendations = arxiv_daily.get_recommendation()
+    arxiv_daily.render_email(recommendations)
+
+    print("Done. Report saved locally.")
+    if args.save_dir:
+        print(f"Output directory: {os.path.abspath(args.save_dir)}")

@@ -1,10 +1,61 @@
-I am working on the research area of computer vision and natural language processing. 
-Specifically, I am interested in the following fieds:
-1. Object detection
-2. AIGC (AI Generated Content)
-3. Multimodal Large Language Models
+I am interested in the following research fields:
 
-I'm not interested in the following fields:
-1. 3D Vision
-2. Robotics
-3. Low-level Vision
+Deepfake detection:
+- Audio-Visual Deepfake Detection
+- Image Deepfake Detection
+- Video Deepfake Detection
+- Audio Deepfake Detection
+- Explainable Deepfake Detection
+- AIGC Detection
+- AI-generated Image/Video/Audio Detection
+- Multimodal Deepfake Localization
+
+Related multimodal learning:
+- Vision-Language Models (VLMs)
+- Multimodal Large Language Models (MLLMs)
+- Vision-Language Pretraining
+- Audio-Visual Representation Learning
+- Cross-modal Learning
+- Multimodal Reasoning
+- Multimodal Retrieval
+- Contrastive Learning
+- Masked Autoencoders (MAE)
+- Self-supervised Learning
+
+Vision backbones and representation learning:
+- Vision Transformers (ViT)
+- DINO / DINOv2 / DINOv3
+- SigLIP
+- CLIP
+- Representation Learning
+- Foundation Vision Models
+
+Learning algorithms:
+- Reinforcement Learning
+- Reinforcement Learning for LLMs
+- GRPO, PPO, DPO
+- Preference Optimization
+- Parameter-Efficient Fine-Tuning (LoRA, QLoRA)
+- Continual Learning
+- Domain Generalization
+- Long-tailed Learning
+- Imbalanced Learning
+
+Generative AI:
+- Diffusion Models
+- Image Generation
+- Video Generation
+- Audio Generation
+- Multimodal Generation
+- Large Language Models
+
+Computer vision:
+- Image Classification
+- Video Understanding
+- Video Representation Learning
+- Object Detection
+- Segmentation
+- Temporal Modeling
+- Visual Reasoning
+
+I would also like to receive highly relevant papers from CVPR, ICCV, ECCV, NeurIPS, ICLR, ICML, ACM MM, AAAI, IJCAI, EMNLP, ACL, and arXiv whenever they introduce new ideas that could benefit multimodal deepfake detection, even if the paper is not explicitly about deepfake detection.

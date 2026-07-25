@@ -1,4 +1,4 @@
-from llm import *
+from llm.GPT import GPT
 from util.request import get_yesterday_arxiv_papers
 from util.construct_email import *
 from tqdm import tqdm
@@ -7,9 +7,6 @@ import os
 from datetime import datetime, timezone
 import time
 import random
-import smtplib
-from email.header import Header
-from email.utils import parseaddr, formataddr
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import threading
 
@@ -20,10 +17,9 @@ class ArxivDaily:
         categories: list[str],
         max_entries: int,
         max_paper_num: int,
-        provider: str,
         model: str,
-        base_url: None,
-        api_key: None,
+        base_url: str,
+        api_key: str,
         description: str,
         num_workers: int,
         temperature: float,
@@ -39,7 +35,7 @@ class ArxivDaily:
         self.run_datetime = datetime.now(timezone.utc)
         self.run_date = self.run_datetime.strftime("%Y-%m-%d")
         base_dir = os.path.dirname(os.path.abspath(__file__))
-        self.cache_dir = os.path.join(base_dir, save_dir, self.run_date,"json")
+        self.cache_dir = os.path.join(base_dir, save_dir, self.run_date, "json")
         os.makedirs(self.cache_dir, exist_ok=True)
         self.papers = {}
         for category in categories:
@@ -53,21 +49,15 @@ class ArxivDaily:
             sleep_time = random.randint(5, 15)
             time.sleep(sleep_time)
 
-        provider = provider.lower()
-        if provider == "ollama":
-            self.model = Ollama(model)
-        elif provider == "openai" or provider == "siliconflow":
-            self.model = GPT(model, base_url, api_key)
-        else:
-            assert False, "Model not supported."
+        self.model = GPT(model, base_url, api_key)
         print(
-            "Model initialized successfully. Using {} provided by {}.".format(
-                model, provider
+            "Model initialized successfully. Using {} provided by SiliconFlow.".format(
+                model
             )
         )
 
         self.description = description
-        self.lock = threading.Lock()  # 添加线程锁
+        self.lock = threading.Lock()
 
     def get_response(self, title, abstract):
         prompt = """
@@ -332,7 +322,7 @@ class ArxivDaily:
                 print(f"总结生成第 {attempt} 次失败: {error}")
                 if attempt == max_retries:
                     try:
-                        for html_attempt in range(1, max_retries + 1):  
+                        for html_attempt in range(1, max_retries + 1):
                             print(f"HTML 回退生成第 {html_attempt} 次...")
                             raw_html_response = self.model.inference(
                                 html_prompt, temperature=self.temperature
@@ -381,68 +371,3 @@ class ArxivDaily:
             with open(save_path, "w", encoding="utf-8") as f:
                 f.write(email_html)
         return email_html
-
-    def send_email(
-        self,
-        sender: str,
-        receiver: str,
-        password: str,
-        smtp_server: str,
-        smtp_port: int,
-        title: str,
-    ):
-        recommendations = self.get_recommendation()
-        html = self.render_email(recommendations)
-
-        def _format_addr(s):
-            name, addr = parseaddr(s)
-            return formataddr((Header(name, "utf-8").encode(), addr))
-
-        msg = MIMEText(html, "html", "utf-8")
-        msg["From"] = _format_addr(f"{title} <%s>" % sender)
-
-        # 处理多个接收者
-        receivers = [addr.strip() for addr in receiver.split(",")]
-        print(receivers)
-        msg["To"] = ",".join([_format_addr(f"You <%s>" % addr) for addr in receivers])
-
-        today = self.run_datetime.strftime("%Y/%m/%d")
-        msg["Subject"] = Header(f"{title} {today}", "utf-8").encode()
-
-        try:
-            server = smtplib.SMTP(smtp_server, smtp_port)
-            server.starttls()
-        except Exception as e:
-            logger.warning(f"Failed to use TLS. {e}")
-            logger.warning(f"Try to use SSL.")
-            server = smtplib.SMTP_SSL(smtp_server, smtp_port)
-
-        server.login(sender, password)
-        server.sendmail(sender, receivers, msg.as_string())
-        server.quit()
-
-
-if __name__ == "__main__":
-    categories = ["cs.CV"]
-    max_entries = 100
-    max_paper_num = 50
-    provider = "ollama"
-    model = "deepseek-r1:7b"
-    description = """
-        I am working on the research area of computer vision and natural language processing. 
-        Specifically, I am interested in the following fieds:
-        1. Object detection
-        2. AIGC (AI Generated Content)
-        3. Multimodal Large Language Models
-
-        I'm not interested in the following fields:
-        1. 3D Vision
-        2. Robotics
-        3. Low-level Vision
-    """
-
-    arxiv_daily = ArxivDaily(
-        categories, max_entries, max_paper_num, provider, model, None, None, description
-    )
-    recommendations = arxiv_daily.get_recommendation()
-    print(recommendations)

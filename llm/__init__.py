@@ -1,2 +1,3 @@
-from .GPT import GPT
-from .Ollama import Ollama
+from llm.GPT import GPT
+
+__all__ = ["GPT"]
