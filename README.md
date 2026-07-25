@@ -44,7 +44,7 @@
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/JoeLeelyf/customize-arxiv-daily.git
+git clone https://github.com/tuffy-studio/zotero-arxiv-daily.git
 cd customize-arxiv-daily
 ```
 
@@ -62,8 +62,6 @@ uv sync
 pip install -r requirements.txt
 ```
 
----
-
 ## 配置
 
 ### 1. 配置 SiliconFlow API Key
@@ -72,34 +70,17 @@ pip install -r requirements.txt
 
 ```env
 SILICONFLOW_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
-SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
-SILICONFLOW_MODEL=deepseek-ai/DeepSeek-V3
+SILICONFLOW_BASE_URL=https://api.siliconflow.cn/
 ```
 
 - `SILICONFLOW_API_KEY`：从 [SiliconFlow 控制台](https://cloud.siliconflow.cn/) 获取。
 - `SILICONFLOW_BASE_URL`：一般保持默认即可。
-- `SILICONFLOW_MODEL`：常用选项包括 `deepseek-ai/DeepSeek-V3`、`deepseek-ai/DeepSeek-V3.2`、`Qwen/Qwen2.5-72B-Instruct` 等。
 
 `.env` 文件已被加入 `.gitignore`，不会误提交到 Git。
 
 ### 2. 编辑研究兴趣描述
 
-修改 `description.txt`，描述你感兴趣的研究方向。例如：
-
-```txt
-I am working on the research area of computer vision and natural language processing.
-Specifically, I am interested in the following fields:
-1. Object detection
-2. AIGC (AI Generated Content)
-3. Multimodal Large Language Models
-
-I'm not interested in the following fields:
-1. 3D Vision
-2. Robotics
-3. Low-level Vision
-```
-
----
+修改 `description.txt`，描述你感兴趣的研究方向。
 
 ## 使用方法
 
@@ -171,13 +152,11 @@ crontab -e
 
 ## 注意事项
 
-- 当前版本**只支持 SiliconFlow**，不再支持 OpenAI、Ollama 或邮件发送功能。
-- arXiv `/new` 页面只在有论文更新时才有内容，周末或某些分类可能返回 0 篇论文。
-- LLM 评分结果会有波动，建议结合自身判断阅读。
 - API Key 通过 `.env` 管理，请勿将 `.env` 提交到 Git。
 
 ---
 
 ## 致谢
 
-- [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily)
+- https://github.com/TideDra/zotero-arxiv-daily
+- https://github.com/JoeLeelyf/customize-arxiv-daily

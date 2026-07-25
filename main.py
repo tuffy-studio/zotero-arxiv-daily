@@ -15,8 +15,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model",
         type=str,
-        help="SiliconFlow model name (defaults to SILICONFLOW_MODEL env var)",
-        default=os.getenv("SILICONFLOW_MODEL", "deepseek-ai/DeepSeek-V3"),
+        help="SiliconFlow model name (defaults to SILICONFLOW_MODEL env var)"
     )
     parser.add_argument(
         "--save", action="store_true", help="Save the report to a local file."
