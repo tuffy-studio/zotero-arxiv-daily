@@ -1,53 +1,94 @@
-<h3 align="center">Customize-arXiv-Daily</h3>
+# Customize-arXiv-Daily
+
+一个本地运行的 Python 工具，每天自动抓取你关注的 arXiv 分类新论文，通过 [SiliconFlow](https://siliconflow.cn/) 调用大模型评估论文与你研究兴趣的相关性，并将结果保存为本地 Markdown 和 HTML 报告。
+
+> 本项目最初受 [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily) 启发，但无需 Zotero，只依赖一段自定义的研究兴趣描述即可在本地生成推荐。
 
 ---
 
-<p align="center"> Recommend new arxiv papers of your interest daily according to your customized description.
-    <br> 
-</p>
+## 功能特点
 
-> [!NOTE]
-> This repo borrow the idea and some functions from [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily). Thanks for their great work!😊
+- 抓取指定 arXiv 分类的当日新论文
+- 使用 SiliconFlow 上的大模型（如 DeepSeek-V3）对每篇论文打分并生成中文摘要
+- 按相关性排序，生成 Markdown 报告和 HTML 页面
+- 自动缓存结果，避免重复调用模型
+- 支持多线程并发评分，加速处理
+- 配置简单，所有密钥和模型参数通过 `.env` 文件管理
 
-## 🧐 Why I create this project <a name = "about"></a>
+---
 
-- During the use of [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily), I often find that the recommendation process didn't run in the way that I want. Since my study area has shifted, my Zotero include some papers that I'm not interested in anymore.
-- For those who **do not use zotero as PDF reader**, get customized arxiv recommendation is still needed.
-- For those that want to **set their own prompt** to guide LLM during paper selection and recommendation.
-- For those who want to leverage convenient local deployment tools, like **Ollama**
+## 项目结构
 
-## ✨ Key Features Compared with [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily)
+```text
+.
+├── main.py                 # 命令行入口
+├── arxiv_daily.py          # 核心逻辑：抓取、评分、排序、渲染
+├── description.txt         # 你的研究兴趣描述
+├── main_silicon_flow.sh    # 示例运行脚本
+├── pyproject.toml          # uv 项目配置和依赖
+├── uv.lock                 # uv 锁定文件
+├── requirements.txt        # pip 兼容依赖列表
+├── llm/
+│   ├── __init__.py
+│   └── GPT.py              # SiliconFlow（OpenAI 兼容接口）封装
+└── util/
+    ├── __init__.py
+    ├── request.py          # 抓取 arXiv 列表页
+    └── construct_email.py  # HTML 报告模板
+```
 
-- Fully customized LLM prompt to guide your paper recommendation process.
-- Ready-to-use leverage of recent models, include DeepSeek-R1/V3/...
-- Use Ollama to accelerate local deployment.
-- Save your arXiv recommendation history.
-- Summarize and recommend papers to you at the start of the email.
-- Support multiple workers to speed up the recommendation process.
+---
 
-## 📷 Screenshot
+## 安装方法
 
-![screenshot](./assets/screenshot.png)
+### 1. 克隆仓库
 
-## 🚀 Usage
+```bash
+git clone https://github.com/JoeLeelyf/customize-arxiv-daily.git
+cd customize-arxiv-daily
+```
 
-### Quick Start
+### 2. 安装依赖
 
-1. Run `git clone https://github.com/JoeLeelyf/customize-arxiv-daily.git`
-2. Run `pip install -r requirements.txt` to install necessary packages.
-   If you prefer using [`uv`](https://github.com/astral-sh/uv) for dependency management, run:
+本项目使用 [uv](https://github.com/astral-sh/uv) 管理依赖。
 
-   ```bash
-   uv sync
-   ```
+```bash
+uv sync
+```
 
-   This will create the virtual environment described by `pyproject.toml` and `uv.lock`.
-3. Get your STMP server. Common STMP service provider includes [QQ mail box](https://service.mail.qq.com/detail/0/427)
-4. Describe the research fields you're interested in, and the fields you're not. Edit the `description.txt`. For, example:
+如果你没有 uv，也可以用 pip：
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 配置
+
+### 1. 配置 SiliconFlow API Key
+
+在项目根目录创建 `.env` 文件，写入你的 API Key 和模型信息：
+
+```env
+SILICONFLOW_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
+SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+SILICONFLOW_MODEL=deepseek-ai/DeepSeek-V3
+```
+
+- `SILICONFLOW_API_KEY`：从 [SiliconFlow 控制台](https://cloud.siliconflow.cn/) 获取。
+- `SILICONFLOW_BASE_URL`：一般保持默认即可。
+- `SILICONFLOW_MODEL`：常用选项包括 `deepseek-ai/DeepSeek-V3`、`deepseek-ai/DeepSeek-V3.2`、`Qwen/Qwen2.5-72B-Instruct` 等。
+
+`.env` 文件已被加入 `.gitignore`，不会误提交到 Git。
+
+### 2. 编辑研究兴趣描述
+
+修改 `description.txt`，描述你感兴趣的研究方向。例如：
 
 ```txt
-I am working on the research area of computer vision.
-Specifically, I am interested in the following fieds:
+I am working on the research area of computer vision and natural language processing.
+Specifically, I am interested in the following fields:
 1. Object detection
 2. AIGC (AI Generated Content)
 3. Multimodal Large Language Models
@@ -58,122 +99,85 @@ I'm not interested in the following fields:
 3. Low-level Vision
 ```
 
-5. Configure your own `arXiv catergories`, `api_key` and `models`. The repo currently support any api in OpenAI api form, and various models in Ollama. Meaning of different parameters:
-   - `--categories`: arXiv categories that you are interested in, like `cs.CV` `cs.AI`
-   - `--sender`: E-mail address that provide SMTP service, like, `123456@qq.com`
-   - `--receiver`: The e-mails address that you want to receive your notice, like, `my_gmail@gmail.com`
-   - `--save`: store_true, whether to save the arXiv results to local markdown files.
+---
 
-- `main_gpt.sh`: Visit [OpenAI](https://openai.com/) to get a OpenAI api_key invole GPT models.
+## 使用方法
+
+### 方式一：直接运行命令
 
 ```bash
-python main.py --categories cs.CV cs.AI \
-    --provider OpenAI --model gpt-4o \
-    --base_url https://api.openai.com/v1 --api_key * \
-    --smtp_server smtp.qq.com --smtp_port 465 \
-    --sender * --receiver * \
-    --sender_password * \
-    --num_workers 16 \
-    --title "Daily arXiv" \
-    --temperature 0.7 \
-    --save
+uv run python main.py \
+    --categories cs.CV cs.AI \
+    --save \
+    --max_entries 25 \
+    --max_paper_num 10 \
+    --num_workers 2
 ```
 
-- `main_silicon_flow.sh`: Visit [SiliconFlow](https://siliconflow.cn/zh-cn/) to get a SiliconFlow api_key for DeepSeek models and more.
+### 方式二：运行示例脚本
 
 ```bash
-python main.py --categories cs.CV cs.AI\
-    --provider SiliconFlow --model deepseek-ai/DeepSeek-R1-Distill-Llama-70B \
-    --base_url https://api.siliconflow.cn/v1 --api_key * \
-    --smtp_server smtp.qq.com --smtp_port 465 \
-    --sender * --receiver * \
-    --sender_password * \
-    --num_workers 16 \
-    --title "Daily arXiv" \
-    --temperature 0.7 \
-    --save
-```
-
-- `main_ollama.sh`: Visit [Ollama](https://ollama.com/) for local deployment.
-
-```bash
-python main.py --categories cs.CV cs.AI\
-    --provider Ollama --model deepseek-r1:7b \
-    --smtp_server smtp.qq.com --smtp_port 465 \
-    --sender * --receiver * \
-    --sender_password * \
-    --num_workers 16 \
-    --title "Daily arXiv" \
-    --temperature 0.7 \
-    --save
-```
-
-6. Choose to run one of the following command in your CLI.
-
-```
-bash main_gpt.sh
 bash main_silicon_flow.sh
-bash main_ollama.sh
 ```
 
+### 运行结果
 
-### Run with uv
+运行成功后，会在 `./arxiv_history/YYYY-MM-DD/` 目录下生成：
 
-After syncing dependencies you can execute the CLI through `uv run` (it will reuse the managed environment):
-
-```bash
-uv run python main.py --categories cs.CV cs.AI \
-    --provider OpenAI --model gpt-4o \
-    --base_url https://api.openai.com/v1 --api_key * \
-    --smtp_server smtp.qq.com --smtp_port 465 \
-    --sender * --receiver * \
-    --sender_password * \
-    --num_workers 16 \
-    --title "Daily arXiv" \
-    --temperature 0.7 \
-    --save
+```text
+arxiv_history/
+└── 2026-07-25/
+    ├── 2026-07-25.md              # Markdown 论文报告
+    ├── arxiv_daily_email.html     # HTML 格式报告
+    └── json/
+        ├── xxx.json               # 每篇论文的评分缓存
+        └── ...
 ```
 
-7. \* **Run automatically everyday.** For example, use `crontab` on Linux to run the script periodically:
+---
 
-- Edit `crontab` file:
+## 参数说明
+
+| 参数 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `--categories` | 是 | - | arXiv 分类，例如 `cs.CV`、`cs.AI`，可填多个 |
+| `--max_entries` | 否 | `100` | 每个分类抓取的论文数。arXiv 仅支持 `25, 50, 100, 250, 500, 1000, 2000` |
+| `--max_paper_num` | 否 | `60` | 最终保留的高相关性论文数量 |
+| `--num_workers` | 否 | `4` | 并发调用 LLM 评分的线程数 |
+| `--model` | 否 | `.env` 中配置的模型 | 临时覆盖 SiliconFlow 模型 |
+| `--save` | 否 | `False` | 是否保存 Markdown 和 HTML 报告到本地 |
+| `--save_dir` | 否 | `./arxiv_history` | 本地保存目录 |
+| `--description` | 否 | `description.txt` | 研究兴趣描述文件路径 |
+| `--temperature` | 否 | `0.7` | LLM 采样温度 |
+| `--title` | 否 | `Daily arXiv` | 报告标题 |
+
+---
+
+## 定时运行（可选）
+
+你可以用 `crontab` 在 Linux/macOS 上每天自动运行：
 
 ```bash
 crontab -e
 ```
 
-- Add following line and run the script in 5:00 AM everyday (anytime you want):
+添加一行，每天早上 8 点执行：
 
-```txt
-* 5 * * * /path/to/customize-arxiv-daily/main_gpt.sh
+```text
+0 8 * * * cd /path/to/customize-arxiv-daily && bash main_silicon_flow.sh
 ```
 
-8. \* **Adjust and customize your LLM prompt.** Edit `def get_response(self, title, abstract):` func in `arxiv_daily.py`
+---
 
-## Results
+## 注意事项
 
-### Running process in your CLI
+- 当前版本**只支持 SiliconFlow**，不再支持 OpenAI、Ollama 或邮件发送功能。
+- arXiv `/new` 页面只在有论文更新时才有内容，周末或某些分类可能返回 0 篇论文。
+- LLM 评分结果会有波动，建议结合自身判断阅读。
+- API Key 通过 `.env` 管理，请勿将 `.env` 提交到 Git。
 
-![CLI](./assets/cli.png)
+---
 
-### Markdown saved
-
-![Markdown](./assets/markdown.png)
-
-### E-mail received
-
-![Screenshot](./assets/screenshot.png)
-
-## 📖 How it works
-
-- `util/request.py` crawls the arXiv web page given your provided arXiv categories.
-- `arxiv_daily` will call LLM api to summarize every paper and get the relevance score.
-- `util/construct_email.py` construct the content of the email in HTML form and send it using SMTP service.
-
-## 📌 Limitations
-
-- The recommendation process of LLM is unstable and the relevance score provided by different LLMs varies a lot.
-
-## ❤️ Acknowledgement
+## 致谢
 
 - [zotero-arxiv-daily](https://github.com/TideDra/zotero-arxiv-daily)
